@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Car, Info, Play, ShieldCheck, ShieldOff, Volume2, VolumeX, X } from 'lucide-react';
 import type { AncParams, AncResult } from '../utils/ancApi';
+import { cx } from './ui';
 
 export type WaveKey = 'incoming' | 'anti' | 'result';
 
@@ -302,30 +303,33 @@ export default function ExamCarAncScene({ result, params, onToggleAnc }: Props) 
   const sensorDetected = stage !== 'driving';
 
   return (
-    <div ref={containerRef} className="card p-4 space-y-3 relative">
+    <div ref={containerRef} className="card relative space-y-4 p-4 sm:p-5">
       {/* Üst Başlık ve Hızlı Kontroller */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <div className="font-bold text-slate-900 flex items-center gap-2">
-            <Car size={18} className="text-cobalt" />
-            Sınav Esnasında Araba &amp; Korna — İnteraktif ANC Canlandırması
-          </div>
-          <div className="text-xs text-slate-500">
-            Araba pencere önüne gelip kornaya bastığında ANC'nin karşı dalga üretip sınıfı nasıl koruduğunu izleyin. <b>Herhangi bir dalgaya tıklayarak fizik formülünü açabilirsiniz.</b>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex min-w-0 items-start gap-3">
+          <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border border-line bg-sunken text-cobalt"><Car size={18} aria-hidden /></span>
+          <div className="min-w-0">
+            <div className="eyebrow mb-0.5">İnteraktif Canlandırma</div>
+            <h2 className="text-[15px] font-bold leading-snug text-ink">Sınav Esnasında Araba &amp; Korna</h2>
+            <p className="mt-0.5 max-w-[60ch] text-[13px] leading-relaxed text-ink-3">
+              Araba pencere önüne gelip kornaya bastığında ANC'nin karşı dalga üretip sınıfı nasıl koruduğunu izleyin. Dalgalara tıklayarak fizik formülünü açın.
+            </p>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <button className="btn btn-primary" onClick={triggerCarStory}>
-            <Play size={15} /> Araba Gelsin ve Kornaya Bassın
+            <Play size={15} /> Araba Gelsin
           </button>
 
           <button
             onClick={() => onToggleAnc(!ancOn)}
-            className={`btn ${ancOn ? 'btn-teal' : 'btn-danger'}`}
+            role="switch"
+            aria-checked={ancOn}
+            className={cx('btn', ancOn ? 'btn-teal' : 'btn-ghost')}
             title="Simülatör modunu Hibrit ANC ↔ Kapalı arasında değiştirir"
           >
-            {ancOn ? <><ShieldCheck size={16} /> ANC Açık</> : <><ShieldOff size={16} /> ANC Kapalı</>}
+            {ancOn ? <><ShieldCheck size={16} /> ANC Açık</> : <><ShieldOff size={16} className="text-danger" /> ANC Kapalı</>}
           </button>
 
           <button
@@ -334,7 +338,9 @@ export default function ExamCarAncScene({ result, params, onToggleAnc }: Props) 
               setSoundOn(next);
               if (!next) stopAudio();
             }}
-            className={`btn ${soundOn ? 'btn-amber' : 'btn-ghost'}`}
+            aria-pressed={soundOn}
+            aria-label={soundOn ? 'Animasyon korna sesini kapat' : 'Animasyon korna sesini aç'}
+            className={cx('btn btn-icon', soundOn ? 'btn-amber' : 'btn-ghost')}
             title={soundOn ? 'Animasyon korna sesini kapat' : 'Animasyonla kısa korna + sönümleme sesi çal'}
           >
             {soundOn ? <Volume2 size={16} /> : <VolumeX size={16} />}
@@ -343,16 +349,16 @@ export default function ExamCarAncScene({ result, params, onToggleAnc }: Props) 
       </div>
 
       {/* İnteraktif Vektör Sahne (SVG — 60 FPS, çakışmasız bölgeler) */}
-      <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-50 select-none">
+      <div className="select-none overflow-hidden rounded-xl border border-line" style={{ background: 'var(--scene-frame)' }}>
         <svg viewBox="0 0 1000 420" className="w-full h-auto block" role="img" aria-label="Sınav sınıfı pencere ANC canlandırması">
           <defs>
             <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#dbeafe" />
-              <stop offset="100%" stopColor="#eff6ff" />
+              <stop offset="0%" style={{ stopColor: 'var(--scene-sky-top)' }} />
+              <stop offset="100%" style={{ stopColor: 'var(--scene-sky-bottom)' }} />
             </linearGradient>
             <linearGradient id="roomGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#ffffff" />
-              <stop offset="100%" stopColor="#f8fafc" />
+              <stop offset="0%" style={{ stopColor: 'var(--scene-room-top)' }} />
+              <stop offset="100%" style={{ stopColor: 'var(--scene-room-bottom)' }} />
             </linearGradient>
             <linearGradient id="glassGrad" x1="0" y1="0" x2="1" y2="1">
               <stop offset="0%" stopColor="#bae6fd" stopOpacity="0.7" />
@@ -371,7 +377,7 @@ export default function ExamCarAncScene({ result, params, onToggleAnc }: Props) 
 
           {/* Sağ: Sınav sınıfı içi & zemin */}
           <rect x="436" y="0" width="564" height="362" fill="url(#roomGrad)" />
-          <rect x="436" y="362" width="564" height="58" fill="#e2e8f0" />
+          <rect x="436" y="362" width="564" height="58" style={{ fill: 'var(--scene-floor)' }} />
           <line x1="436" y1="362" x2="1000" y2="362" stroke="#cbd5e1" strokeWidth="2" />
 
           {/* ================= 2. ÜST DURUM ŞERİDİ (y: 14–40) ================= */}
@@ -429,7 +435,7 @@ export default function ExamCarAncScene({ result, params, onToggleAnc }: Props) 
 
           {/* DALGA 1: Gelen Dış Gürültü (Mavi) */}
           <g
-            className="cursor-pointer group"
+            className="cursor-pointer group outline-none"
             onClick={() => setSelectedWave('incoming')}
             role="button"
             tabIndex={0}
@@ -438,11 +444,11 @@ export default function ExamCarAncScene({ result, params, onToggleAnc }: Props) 
           >
             <rect
               x="154" y="124" width="202" height="112" rx="12"
-              fill={selectedWave === 'incoming' ? 'rgba(37, 99, 235, 0.14)' : 'rgba(255, 255, 255, 0.72)'}
+              style={{ fill: selectedWave === 'incoming' ? 'rgba(37, 99, 235, 0.16)' : 'var(--scene-panel)' }}
               stroke={selectedWave === 'incoming' ? '#1d4ed8' : 'rgba(37, 99, 235, 0.4)'}
               strokeWidth={selectedWave === 'incoming' ? '2.2' : '1.4'}
               strokeDasharray="5 3"
-              className="transition group-hover:fill-blue-50 group-hover:stroke-blue-700"
+              className="transition group-hover:stroke-blue-700"
             />
             <rect x="164" y="132" width="182" height="22" rx="11" fill="#eff6ff" stroke="#93c5fd" />
             <text x="255" y="147" textAnchor="middle" fill="#1e40af" fontSize="10.5" fontWeight="700">Gelen Dalga • Formül</text>
@@ -452,7 +458,7 @@ export default function ExamCarAncScene({ result, params, onToggleAnc }: Props) 
 
           {/* DALGA 2: ANC Karşı Dalgası (Turkuaz) */}
           <g
-            className="cursor-pointer group"
+            className="cursor-pointer group outline-none"
             onClick={() => setSelectedWave('anti')}
             role="button"
             tabIndex={0}
@@ -461,18 +467,18 @@ export default function ExamCarAncScene({ result, params, onToggleAnc }: Props) 
           >
             <rect
               x="478" y="124" width="202" height="112" rx="12"
-              fill={selectedWave === 'anti' ? 'rgba(13, 148, 136, 0.14)' : 'rgba(255, 255, 255, 0.82)'}
+              style={{ fill: selectedWave === 'anti' ? 'rgba(13, 148, 136, 0.16)' : 'var(--scene-panel)' }}
               stroke={selectedWave === 'anti' ? '#0d9488' : 'rgba(13, 148, 136, 0.42)'}
               strokeWidth={selectedWave === 'anti' ? '2.2' : '1.4'}
               strokeDasharray="5 3"
-              className="transition group-hover:fill-teal-50 group-hover:stroke-teal-700"
+              className="transition group-hover:stroke-teal-700"
             />
             <rect x="488" y="132" width="182" height="22" rx="11" fill="#f0fdfa" stroke="#5eead4" />
             <text x="579" y="147" textAnchor="middle" fill="#0f766e" fontSize="10.5" fontWeight="700">Karşı Dalga (180°) • Formül</text>
             <line x1="488" y1="192" x2="670" y2="192" stroke="#ccfbf1" strokeWidth="1" strokeDasharray="3 3" />
             <path ref={antiWaveRef} fill="none" stroke="#0d9488" strokeWidth="3.2" strokeLinecap="round" />
             {!effectiveAnc && (
-              <text x="579" y="196" textAnchor="middle" fill="#64748b" fontSize="11.5" fontWeight="700">
+              <text x="579" y="196" textAnchor="middle" style={{ fill: 'var(--scene-label)' }} fontSize="11.5" fontWeight="700">
                 {sirenBypass ? 'Siren Bypass (Kapalı)' : 'Karşı Dalga Kapalı'}
               </text>
             )}
@@ -480,7 +486,7 @@ export default function ExamCarAncScene({ result, params, onToggleAnc }: Props) 
 
           {/* DALGA 3: Sınıf İçi Sonuç / Sönümlenmiş Dalga (Yeşil / Kırmızı) */}
           <g
-            className="cursor-pointer group"
+            className="cursor-pointer group outline-none"
             onClick={() => setSelectedWave('result')}
             role="button"
             tabIndex={0}
@@ -489,11 +495,11 @@ export default function ExamCarAncScene({ result, params, onToggleAnc }: Props) 
           >
             <rect
               x="696" y="124" width="286" height="112" rx="12"
-              fill={selectedWave === 'result' ? (effectiveAnc && !constructive ? 'rgba(22, 163, 74, 0.14)' : 'rgba(220, 38, 38, 0.14)') : 'rgba(255, 255, 255, 0.85)'}
+              style={{ fill: selectedWave === 'result' ? (effectiveAnc && !constructive ? 'rgba(22, 163, 74, 0.16)' : 'rgba(220, 38, 38, 0.16)') : 'var(--scene-panel)' }}
               stroke={selectedWave === 'result' ? resStroke : 'rgba(100, 116, 139, 0.4)'}
               strokeWidth={selectedWave === 'result' ? '2.2' : '1.4'}
               strokeDasharray="5 3"
-              className="transition group-hover:fill-emerald-50/70"
+              className="transition"
             />
             <rect x="726" y="132" width="226" height="22" rx="11" fill={effectiveAnc && !constructive ? '#ecfdf5' : '#fef2f2'} stroke={resStroke} />
             <text x="839" y="147" textAnchor="middle" fill={effectiveAnc && !constructive ? '#166534' : '#991b1b'} fontSize="10.5" fontWeight="700">
@@ -523,7 +529,7 @@ export default function ExamCarAncScene({ result, params, onToggleAnc }: Props) 
           {/* Korna rozeti (arabanın önünde, dalga 1'in altında) */}
           <g ref={hornBurstRef} transform="translate(232, 286)">
             <rect x="-34" y="-13" width="68" height="26" rx="13" fill="#f59e0b" stroke="#b45309" strokeWidth="1.5" />
-            <text x="0" y="4" textAnchor="middle" fill="#ffffff" fontSize="11" fontWeight="800">📣 BİİP!</text>
+            <text x="0" y="4" textAnchor="middle" fill="#ffffff" fontSize="11" fontWeight="800">BİİP!</text>
           </g>
           {/* Kornadan Dalga 1'e ses yönü çizgisi */}
           <path d="M 232 271 Q 238 252 252 240" fill="none" stroke="#3b82f6" strokeWidth="1.6" strokeDasharray="3 3" />
@@ -550,67 +556,72 @@ export default function ExamCarAncScene({ result, params, onToggleAnc }: Props) 
           ))}
 
           {/* Alt zemin etiketi */}
-          <text x="718" y="400" textAnchor="middle" fill="#475569" fontSize="11" fontWeight="700">
+          <text x="718" y="400" textAnchor="middle" style={{ fill: 'var(--scene-label)' }} fontSize="11" fontWeight="700">
             Sınav Sınıfı — Öğrenci Sıraları (Kulaklıksız Sessiz Alan)
           </text>
         </svg>
       </div>
 
       {/* Alt Kısa İpucu */}
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
-        <div className="flex items-center gap-1.5">
-          <Info size={14} className="text-cobalt shrink-0" />
-          <span>Sahnedeki <b>Mavi (Gelen)</b>, <b>Turkuaz (Karşı)</b> veya <b>Yeşil/Kırmızı (Sonuç)</b> dalgalarına tıklayarak ilgili fizik formülünü açabilirsiniz.</span>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-start gap-2 text-xs leading-relaxed text-ink-3">
+          <Info size={14} className="mt-0.5 shrink-0 text-cobalt" aria-hidden />
+          <span>Sahnedeki dalgalara tıklayın ya da aşağıdaki formül kısayollarını kullanın.</span>
         </div>
-        <div className="flex gap-2 text-[11px]">
-          <button onClick={() => setSelectedWave('incoming')} className="underline text-blue-700 font-semibold">Gelen Dalga Formülü</button>
-          <span>•</span>
-          <button onClick={() => setSelectedWave('anti')} className="underline text-teal-700 font-semibold">Karşı Dalga Formülü</button>
-          <span>•</span>
-          <button onClick={() => setSelectedWave('result')} className="underline text-emerald-700 font-semibold">Sönümleme Formülü</button>
+        <div className="flex flex-wrap gap-1.5" aria-label="Formül kısayolları">
+          {([
+            { k: 'incoming', label: 'Gelen Dalga', color: 'var(--c-cobalt)' },
+            { k: 'anti', label: 'Karşı Dalga', color: 'var(--c-accent)' },
+            { k: 'result', label: 'Sönümleme', color: 'var(--c-ok)' },
+          ] as const).map((b) => (
+            <button key={b.k} onClick={() => setSelectedWave(b.k)} className="inline-flex min-h-[36px] items-center gap-2 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-ink-2 transition hover:bg-sunken hover:text-ink">
+              <span className="h-2 w-2 rounded-full" style={{ background: b.color }} aria-hidden />
+              {b.label} formülü
+            </button>
+          ))}
         </div>
       </div>
 
       {/* TIKLANABİLİR DALGA FORMÜLÜ AÇILIR KARTI (MODAL) */}
       {selectedWave && (
         <div
-          className="fixed inset-0 z-[2500] bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-4"
+          className="fixed inset-0 z-[2500] flex items-center justify-center bg-[#020617]/55 p-4 backdrop-blur-[2px]" role="presentation"
           onClick={() => setSelectedWave(null)}
         >
           <div
-            className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-xl w-full p-5 space-y-4"
+            className="card max-h-[90vh] w-full max-w-xl space-y-4 overflow-y-auto p-5 shadow-2xl" role="dialog" aria-modal="true" aria-label="Dalga formülü"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Başlık & Dalga Geçiş Sekmeleri */}
             <div className="flex items-start justify-between gap-3">
               <div>
                 <span className={`inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full mb-1 ${
-                  selectedWave === 'incoming' ? 'bg-blue-100 text-blue-800' : selectedWave === 'anti' ? 'bg-teal-100 text-teal-800' : 'bg-emerald-100 text-emerald-800'
+                  selectedWave === 'incoming' ? 'bg-cobalt-soft text-cobalt-ink' : selectedWave === 'anti' ? 'bg-accent-soft text-accent-ink' : 'bg-ok-soft text-ok-ink'
                 }`}>
                   {selectedWave === 'incoming' ? '1. DALGA • DIŞ ORTAM' : selectedWave === 'anti' ? '2. DALGA • PENCERE ANC' : '3. DALGA • SINIF İÇİ SONUÇ'}
                 </span>
-                <h3 className="text-lg font-extrabold text-slate-900">
+                <h3 className="text-lg font-bold text-ink">
                   {selectedWave === 'incoming' && 'Gelen Dış Gürültü Dalgası'}
                   {selectedWave === 'anti' && 'ANC Karşı Dalgası (180° Ters Faz)'}
                   {selectedWave === 'result' && 'Yıkıcı Girişim (Sönümleme) Formülü'}
                 </h3>
               </div>
-              <button onClick={() => setSelectedWave(null)} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500" aria-label="Kapat">
+              <button onClick={() => setSelectedWave(null)} className="btn btn-quiet btn-icon" aria-label="Kapat" autoFocus>
                 <X size={18} />
               </button>
             </div>
 
             {/* Hızlı dalga geçiş butonları */}
-            <div className="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-lg text-xs font-semibold">
-              <button onClick={() => setSelectedWave('incoming')} className={`py-1.5 rounded-md transition ${selectedWave === 'incoming' ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}>Gelen Dalga</button>
-              <button onClick={() => setSelectedWave('anti')} className={`py-1.5 rounded-md transition ${selectedWave === 'anti' ? 'bg-white text-teal-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}>Karşı Dalga</button>
-              <button onClick={() => setSelectedWave('result')} className={`py-1.5 rounded-md transition ${selectedWave === 'result' ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}>Sönümleme</button>
+            <div className="grid grid-cols-3 gap-1 rounded-xl border border-line bg-sunken p-1 text-xs font-semibold" role="tablist">
+              <button onClick={() => setSelectedWave('incoming')} className={`min-h-[36px] rounded-lg transition ${selectedWave === 'incoming' ? 'bg-card text-cobalt-ink shadow-sm' : 'text-ink-3 hover:text-ink'}`}>Gelen Dalga</button>
+              <button onClick={() => setSelectedWave('anti')} className={`min-h-[36px] rounded-lg transition ${selectedWave === 'anti' ? 'bg-card text-accent-ink shadow-sm' : 'text-ink-3 hover:text-ink'}`}>Karşı Dalga</button>
+              <button onClick={() => setSelectedWave('result')} className={`min-h-[36px] rounded-lg transition ${selectedWave === 'result' ? 'bg-card text-ok-ink shadow-sm' : 'text-ink-3 hover:text-ink'}`}>Sönümleme</button>
             </div>
 
             {/* 1. GELEN DALGA İÇERİĞİ */}
             {selectedWave === 'incoming' && (
-              <div className="space-y-3 text-sm text-slate-700">
-                <div className="font-mono text-xs sm:text-sm bg-blue-50 border border-blue-200 rounded-xl p-3.5 space-y-1.5 text-slate-900">
+              <div className="space-y-3 text-sm text-ink-2">
+                <div className="font-mono text-xs sm:text-sm bg-cobalt-soft border border-cobalt/25 rounded-xl p-3.5 space-y-1.5 text-ink">
                   <div><b>y<sub>gelen</sub>(t)</b> = A · sin(2π · f · t)</div>
                   <div><b>λ</b> = v / f &nbsp;&nbsp;(v = 343 m/s)</div>
                 </div>
@@ -619,17 +630,17 @@ export default function ExamCarAncScene({ result, params, onToggleAnc }: Props) 
                   Frekans (<b>f</b>) yükseldikçe dalga boyu (<b>λ</b>) kısalır.
                 </p>
                 <div className="grid grid-cols-3 gap-2 text-xs">
-                  <div className="rounded-lg bg-slate-50 border border-slate-200 p-2.5">
-                    <div className="text-slate-500">Baskın Frekans (f)</div>
-                    <div className="text-base font-extrabold text-slate-900">{domFreq.toFixed(0)} Hz</div>
+                  <div className="rounded-lg bg-sunken border border-line p-2.5">
+                    <div className="text-ink-3">Baskın Frekans (f)</div>
+                    <div className="num text-base font-semibold text-ink">{domFreq.toFixed(0)} Hz</div>
                   </div>
-                  <div className="rounded-lg bg-slate-50 border border-slate-200 p-2.5">
-                    <div className="text-slate-500">Dalga Boyu (λ)</div>
-                    <div className="text-base font-extrabold text-slate-900">{lambdaM.toFixed(2)} m</div>
+                  <div className="rounded-lg bg-sunken border border-line p-2.5">
+                    <div className="text-ink-3">Dalga Boyu (λ)</div>
+                    <div className="num text-base font-semibold text-ink">{lambdaM.toFixed(2)} m</div>
                   </div>
-                  <div className="rounded-lg bg-slate-50 border border-slate-200 p-2.5">
-                    <div className="text-slate-500">Dış Ortam Seviyesi</div>
-                    <div className="text-base font-extrabold text-blue-700">{origDb.toFixed(1)} dBFS</div>
+                  <div className="rounded-lg bg-sunken border border-line p-2.5">
+                    <div className="text-ink-3">Dış Ortam Seviyesi</div>
+                    <div className="num text-base font-semibold text-cobalt">{origDb.toFixed(1)} dBFS</div>
                   </div>
                 </div>
               </div>
@@ -637,8 +648,8 @@ export default function ExamCarAncScene({ result, params, onToggleAnc }: Props) 
 
             {/* 2. KARŞI DALGA İÇERİĞİ */}
             {selectedWave === 'anti' && (
-              <div className="space-y-3 text-sm text-slate-700">
-                <div className="font-mono text-xs sm:text-sm bg-teal-50 border border-teal-200 rounded-xl p-3.5 text-slate-900 overflow-x-auto">
+              <div className="space-y-3 text-sm text-ink-2">
+                <div className="font-mono text-xs sm:text-sm bg-accent-soft border border-accent/25 rounded-xl p-3.5 text-ink overflow-x-auto">
                   <div><b>y<sub>karşı</sub>(t)</b> = A · sin(2π · f · t + π + Δφ) = −A · sin(2π · f · t + Δφ)</div>
                 </div>
                 <p className="leading-relaxed">
@@ -647,19 +658,19 @@ export default function ExamCarAncScene({ result, params, onToggleAnc }: Props) 
                   tepe ile çukur tam çakışır.
                 </p>
                 <div className="grid grid-cols-3 gap-2 text-xs">
-                  <div className="rounded-lg bg-slate-50 border border-slate-200 p-2.5">
-                    <div className="text-slate-500">ANC Durumu</div>
-                    <div className={`text-base font-extrabold ${effectiveAnc ? 'text-teal-700' : 'text-red-600'}`}>
+                  <div className="rounded-lg bg-sunken border border-line p-2.5">
+                    <div className="text-ink-3">ANC Durumu</div>
+                    <div className={`num text-base font-semibold ${effectiveAnc ? 'text-accent' : 'text-danger'}`}>
                       {sirenBypass ? 'Siren Bypass' : effectiveAnc ? 'Aktif (180°)' : 'Kapalı'}
                     </div>
                   </div>
-                  <div className="rounded-lg bg-slate-50 border border-slate-200 p-2.5">
-                    <div className="text-slate-500">Faz Sapması (Δφ)</div>
-                    <div className="text-base font-extrabold text-slate-900">{params.phase_error_deg}°</div>
+                  <div className="rounded-lg bg-sunken border border-line p-2.5">
+                    <div className="text-ink-3">Faz Sapması (Δφ)</div>
+                    <div className="num text-base font-semibold text-ink">{params.phase_error_deg}°</div>
                   </div>
-                  <div className="rounded-lg bg-slate-50 border border-slate-200 p-2.5">
-                    <div className="text-slate-500">Sistem Gecikmesi</div>
-                    <div className="text-base font-extrabold text-slate-900">{params.delay_ms.toFixed(1)} ms</div>
+                  <div className="rounded-lg bg-sunken border border-line p-2.5">
+                    <div className="text-ink-3">Sistem Gecikmesi</div>
+                    <div className="num text-base font-semibold text-ink">{params.delay_ms.toFixed(1)} ms</div>
                   </div>
                 </div>
               </div>
@@ -667,19 +678,19 @@ export default function ExamCarAncScene({ result, params, onToggleAnc }: Props) 
 
             {/* 3. SÖNÜMLEME / YIKICI GİRİŞİM İÇERİĞİ */}
             {selectedWave === 'result' && (
-              <div className="space-y-3 text-sm text-slate-700">
-                <div className="font-mono text-xs sm:text-sm bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 space-y-1.5 text-slate-900 overflow-x-auto">
+              <div className="space-y-3 text-sm text-ink-2">
+                <div className="font-mono text-xs sm:text-sm bg-ok-soft border border-ok/25 rounded-xl p-3.5 space-y-1.5 text-ink overflow-x-auto">
                   <div><b>y<sub>sonuç</sub>(t)</b> = y<sub>gelen</sub>(t) + y<sub>karşı</sub>(t)</div>
                   <div><b>y<sub>sonuç</sub>(t)</b> = 2A · cos((π + Δφ) / 2) · sin(2π · f · t + (π + Δφ) / 2)</div>
-                  <div className="pt-1.5 border-t border-emerald-200 text-emerald-900 font-bold">
+                  <div className="pt-1.5 border-t border-ok/25 text-ok-ink font-bold">
                     Özel Durum (Δφ = 0°): cos(90°) = 0 &nbsp;⇒&nbsp; y<sub>sonuç</sub>(t) = 0
                   </div>
                 </div>
-                <div className="font-mono text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl p-3 text-slate-900">
+                <div className="font-mono text-xs sm:text-sm bg-sunken border border-line rounded-xl p-3 text-ink">
                   <b>Desibel Azaltımı:</b> &nbsp; ΔdB = 20 · log<sub>10</sub>(P<sub>giriş</sub> / P<sub>çıkış</sub>)
                 </div>
                 {!effectiveAnc ? (
-                  <p className="leading-relaxed text-red-800 bg-red-50 border border-red-200 rounded-lg p-2.5 text-xs">
+                  <p className="leading-relaxed text-danger-ink bg-danger-soft border border-danger/30 rounded-lg p-2.5 text-xs">
                     <b>ANC şu an kapalı{sirenBypass ? ' (Siren Bypass)' : ''}:</b> Karşı dalga (y<sub>karşı</sub> = 0) üretilmediği için yıkıcı girişim oluşmaz; dış ses doğrudan sınıf içine girer.
                   </p>
                 ) : (
@@ -690,17 +701,17 @@ export default function ExamCarAncScene({ result, params, onToggleAnc }: Props) 
                   </p>
                 )}
                 <div className="grid grid-cols-3 gap-2 text-xs">
-                  <div className="rounded-lg bg-slate-50 border border-slate-200 p-2.5">
-                    <div className="text-slate-500">Gerçek Toplam ΔdB</div>
-                    <div className="text-base font-extrabold text-emerald-700">{totalDb.toFixed(1)} dB</div>
+                  <div className="rounded-lg bg-sunken border border-line p-2.5">
+                    <div className="text-ink-3">Gerçek Toplam ΔdB</div>
+                    <div className="num text-base font-semibold text-ok">{totalDb.toFixed(1)} dB</div>
                   </div>
-                  <div className="rounded-lg bg-slate-50 border border-slate-200 p-2.5">
-                    <div className="text-slate-500">Aktif ANC Katkısı</div>
-                    <div className="text-base font-extrabold text-cobalt">{ancOnlyDb.toFixed(1)} dB</div>
+                  <div className="rounded-lg bg-sunken border border-line p-2.5">
+                    <div className="text-ink-3">Aktif ANC Katkısı</div>
+                    <div className="num text-base font-semibold text-cobalt">{ancOnlyDb.toFixed(1)} dB</div>
                   </div>
-                  <div className="rounded-lg bg-slate-50 border border-slate-200 p-2.5">
-                    <div className="text-slate-500">Sınıf İçi Seviye</div>
-                    <div className="text-base font-extrabold text-slate-900">{outDb.toFixed(1)} dBFS</div>
+                  <div className="rounded-lg bg-sunken border border-line p-2.5">
+                    <div className="text-ink-3">Sınıf İçi Seviye</div>
+                    <div className="num text-base font-semibold text-ink">{outDb.toFixed(1)} dBFS</div>
                   </div>
                 </div>
               </div>

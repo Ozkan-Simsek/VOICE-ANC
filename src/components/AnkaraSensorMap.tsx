@@ -3,7 +3,12 @@ import L from 'leaflet';
 import { SENSORS } from '../data/mockData';
 
 export function dbColor(db: number) {
-  return db < 62 ? '#16a34a' : db < 80 ? '#f59e0b' : '#dc2626';
+  return db < 62 ? '#15803D' : db < 80 ? '#D97706' : '#DC2626';
+}
+
+/** Arayüz metinleri için anlamsal ton (renk + ikon + etiketle birlikte kullanılır). */
+export function dbTone(db: number): 'ok' | 'warn' | 'danger' {
+  return db < 62 ? 'ok' : db < 80 ? 'warn' : 'danger';
 }
 
 interface Props {
@@ -34,8 +39,8 @@ export default function AnkaraSensorMap({ levels, selectedId, onSelect }: Props)
     const timer = window.setTimeout(() => { if (loaded === 0) setFallback(true); }, 8000);
 
     SENSORS.forEach((s) => {
-      const circle = L.circle([s.lat, s.lng], { radius: 450, color: '#16a34a', fillColor: '#16a34a', fillOpacity: 0.25, weight: 2 }).addTo(m);
-      const dot = L.circleMarker([s.lat, s.lng], { radius: 8, color: '#fff', weight: 2, fillColor: '#1D4ED8', fillOpacity: 1 }).addTo(m);
+      const circle = L.circle([s.lat, s.lng], { radius: 450, color: '#15803D', fillColor: '#15803D', fillOpacity: 0.22, weight: 2 }).addTo(m);
+      const dot = L.circleMarker([s.lat, s.lng], { radius: 8, color: '#fff', weight: 2.5, fillColor: '#1D4ED8', fillOpacity: 1 }).addTo(m);
       dot.bindTooltip(`${s.name}`, { direction: 'top' });
       const click = () => onSelectRef.current(s.id);
       circle.on('click', click);
@@ -56,14 +61,14 @@ export default function AnkaraSensorMap({ levels, selectedId, onSelect }: Props)
       const l = layers.current[s.id];
       if (!l) return;
       const c = dbColor(levels[s.id] ?? s.base);
-      l.circle.setStyle({ color: c, fillColor: c, weight: s.id === selectedId ? 4 : 2, fillOpacity: s.id === selectedId ? 0.4 : 0.25 });
+      l.circle.setStyle({ color: c, fillColor: c, weight: s.id === selectedId ? 4 : 2, fillOpacity: s.id === selectedId ? 0.38 : 0.2 });
       l.circle.setRadius(300 + Math.max(0, (levels[s.id] ?? s.base) - 50) * 12);
-      l.dot.setStyle({ fillColor: s.id === selectedId ? '#0D9488' : '#1D4ED8' });
+      l.dot.setStyle({ fillColor: s.id === selectedId ? '#0F766E' : '#1D4ED8', radius: s.id === selectedId ? 10 : 8 });
     });
   }, [levels, selectedId, fallback]);
 
   if (fallback) return <SvgFallback levels={levels} selectedId={selectedId} onSelect={onSelect} />;
-  return <div ref={el} className="w-full h-full min-h-[380px] rounded-xl z-0" />;
+  return <div ref={el} className="z-0 h-full min-h-[380px] w-full rounded-xl" role="application" aria-label="Ankara hassas bölge sensör haritası" />;
 }
 
 function SvgFallback({ levels, selectedId, onSelect }: Props) {
@@ -73,20 +78,20 @@ function SvgFallback({ levels, selectedId, onSelect }: Props) {
   const py = (lat: number) => 340 - ((lat - minLat) / (maxLat - minLat)) * 280;
   return (
     <div className="relative w-full h-full min-h-[380px]">
-      <svg viewBox="0 0 600 400" className="w-full h-full rounded-xl bg-slate-100">
-        <rect width="600" height="400" fill="#eef2f7" />
-        {[60, 140, 220, 300].map((y) => <line key={y} x1="0" x2="600" y1={y} y2={y + 20} stroke="#cbd5e1" strokeWidth="14" />)}
-        {[90, 220, 360, 500].map((x) => <line key={x} y1="0" y2="400" x1={x} x2={x + 25} stroke="#cbd5e1" strokeWidth="10" />)}
-        <text x="14" y="24" fontSize="13" fill="#64748b" fontWeight="600">Şematik Ankara Haritası (çevrimdışı yedek)</text>
+      <svg viewBox="0 0 600 400" className="h-full w-full rounded-xl" role="img" aria-label="Şematik Ankara sensör haritası">
+        <rect width="600" height="400" style={{ fill: 'var(--c-sunken)' }} />
+        {[60, 140, 220, 300].map((y) => <line key={y} x1="0" x2="600" y1={y} y2={y + 20} style={{ stroke: 'var(--c-line)' }} strokeWidth="14" />)}
+        {[90, 220, 360, 500].map((x) => <line key={x} y1="0" y2="400" x1={x} x2={x + 25} style={{ stroke: 'var(--c-line)' }} strokeWidth="10" />)}
+        <text x="14" y="24" fontSize="13" style={{ fill: 'var(--c-ink-3)' }} fontWeight="600">Şematik Ankara Haritası (çevrimdışı yedek)</text>
         {SENSORS.map((s) => {
           const db = levels[s.id] ?? s.base;
           const c = dbColor(db);
           return (
-            <g key={s.id} onClick={() => onSelect(s.id)} style={{ cursor: 'pointer' }}>
+            <g key={s.id} onClick={() => onSelect(s.id)} style={{ cursor: 'pointer' }} role="button" tabIndex={0} aria-label={`${s.name}: ${Math.round(db)} dB`} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') onSelect(s.id); }}>
               <circle cx={px(s.lng)} cy={py(s.lat)} r={22 + (db - 55) * 0.8} fill={c} fillOpacity=".25" stroke={c} strokeWidth={s.id === selectedId ? 4 : 2} />
-              <circle cx={px(s.lng)} cy={py(s.lat)} r="8" fill={s.id === selectedId ? '#0D9488' : '#1D4ED8'} stroke="#fff" strokeWidth="2" />
-              <text x={px(s.lng)} y={py(s.lat) - 30} textAnchor="middle" fontSize="11" fontWeight="700" fill="#0f172a">{s.name.split(' ').slice(0, 2).join(' ')}</text>
-              <text x={px(s.lng)} y={py(s.lat) + 36} textAnchor="middle" fontSize="12" fontWeight="700" fill={c}>{Math.round(db)} dB</text>
+              <circle cx={px(s.lng)} cy={py(s.lat)} r="8" fill={s.id === selectedId ? '#0F766E' : '#1D4ED8'} stroke="#fff" strokeWidth="2" />
+              <text x={px(s.lng)} y={py(s.lat) - 30} textAnchor="middle" fontSize="11" fontWeight="700" style={{ fill: 'var(--c-ink)' }}>{s.name.split(' ').slice(0, 2).join(' ')}</text>
+              <text x={px(s.lng)} y={py(s.lat) + 36} textAnchor="middle" fontSize="12" fontWeight="700" fontFamily="JetBrains Mono, monospace" fill={c}>{Math.round(db)} dB</text>
             </g>
           );
         })}

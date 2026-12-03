@@ -1,14 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
-import { Pause, Play, Repeat } from 'lucide-react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { Headphones, Pause, Play, Repeat } from 'lucide-react';
+import { cx } from '../ui';
 import { b64ToWavUrl } from '../../utils/ancApi';
 
 export type AbTrack = 'original' | 'antinoise' | 'cancelled';
 type Track = AbTrack;
 
-const TRACKS: { id: Track; label: string; sub: string; cls: string }[] = [
-  { id: 'original', label: 'Dış Ortam Gürültüsü', sub: 'Pencere dışı ham ses', cls: 'bg-blue-900' },
-  { id: 'antinoise', label: 'Yalnızca Anti-Gürültü', sub: '180° ters faz (pencere hoparlörü)', cls: 'bg-teal2' },
-  { id: 'cancelled', label: 'ANC Sonrası Sınıf İçi', sub: 'Öğrenci masasında duyulan ses', cls: 'bg-emerald-600' },
+const TRACKS: { id: Track; key: string; label: string; sub: string; color: string; wave: string }[] = [
+  { id: 'original', key: 'A', label: 'Dış Ortam Gürültüsü', sub: 'Pencere dışı ham ses', color: 'var(--c-cobalt)', wave: 'M0 8 Q3 1 6 8 T12 8 T18 8 T24 8' },
+  { id: 'antinoise', key: 'B', label: 'Yalnızca Anti-Gürültü', sub: '180° ters faz (pencere hoparlörü)', color: 'var(--c-accent)', wave: 'M0 8 Q3 15 6 8 T12 8 T18 8 T24 8' },
+  { id: 'cancelled', key: 'C', label: 'ANC Sonrası Sınıf İçi', sub: 'Öğrenci masasında duyulan ses', color: 'var(--c-ok)', wave: 'M0 8 Q3 6 6 8 T12 8 T18 8 T24 8' },
 ];
 
 interface Props {
@@ -163,40 +164,61 @@ export default function AbPlayer({ original, antinoise, cancelled, onPlaybackCha
     if (playingRef.current) startAt(v);
   };
 
+  const pct = dur > 0 ? (pos / dur) * 100 : 0;
+
   return (
-    <div className="space-y-3">
-      <div className="grid md:grid-cols-3 gap-2">
-        {TRACKS.map((t) => (
-          <button
-            key={t.id}
-            onClick={() => select(t.id)}
-            className={`text-left rounded-lg px-3 py-2.5 border-2 transition ${active === t.id ? `${t.cls} text-white border-transparent shadow` : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-700'}`}
-          >
-            <div className="font-semibold text-sm">{t.label}</div>
-            <div className={`text-xs ${active === t.id ? 'text-white/80' : 'text-slate-500'}`}>{t.sub}</div>
-          </button>
-        ))}
+    <div className="space-y-4">
+      <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Dinlenecek kanal">
+        {TRACKS.map((t) => {
+          const on = active === t.id;
+          return (
+            <button
+              key={t.id}
+              role="radio"
+              aria-checked={on}
+              onClick={() => select(t.id)}
+              className={cx('relative flex min-h-[64px] items-center gap-3 rounded-xl border bg-card px-3 py-2.5 text-left transition', on ? 'shadow-sm' : 'border-line hover:bg-sunken')}
+              style={on ? { borderColor: t.color, boxShadow: `0 0 0 1px ${t.color}, 0 6px 18px -12px ${t.color}` } : undefined}
+            >
+              <span className="num flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-sm font-bold" style={on ? { background: t.color, color: 'var(--c-card)' } : { background: 'var(--c-sunken)', color: t.color }}>{t.key}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold leading-tight text-ink">{t.label}</span>
+                <span className="block truncate text-xs text-ink-3">{t.sub}</span>
+              </span>
+              <svg width="24" height="16" viewBox="0 0 24 16" aria-hidden className="shrink-0"><path d={t.wave} fill="none" stroke={t.color} strokeWidth="2" strokeLinecap="round" /></svg>
+            </button>
+          );
+        })}
       </div>
-      <div className="flex items-center gap-3">
-        <button className="btn btn-primary w-28" onClick={() => void toggle()} disabled={!ready}>
-          {playing ? <><Pause size={16} /> Duraklat</> : <><Play size={16} /> Çal</>}
-        </button>
-        <input
-          type="range" min={0} max={dur || 1} step={0.01} value={pos} disabled={!ready}
-          onChange={(e) => seek(Number(e.target.value))} className="flex-1 accent-blue-700"
-        />
-        <span className="text-xs text-slate-600 tabular-nums w-24 text-right">{pos.toFixed(1)} / {dur.toFixed(1)} sn</span>
+      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-sunken p-2.5 sm:flex-nowrap">
         <button
-          className={`btn ${loop ? 'btn-teal' : 'btn-ghost'}`}
+          className="btn btn-primary h-11 w-11 shrink-0 rounded-full p-0"
+          onClick={() => void toggle()} disabled={!ready}
+          aria-label={playing ? 'Duraklat' : 'Çal'}
+        >
+          {playing ? <Pause size={18} /> : <Play size={18} className="translate-x-[1px]" />}
+        </button>
+        <div className="min-w-[160px] flex-1">
+          <input
+            type="range" min={0} max={dur || 1} step={0.01} value={pos} disabled={!ready}
+            aria-label="Oynatma konumu"
+            onChange={(e) => seek(Number(e.target.value))} className="range"
+            style={{ '--pct': `${pct}%`, '--fill': TRACKS.find((t) => t.id === active)?.color } as CSSProperties}
+          />
+        </div>
+        <span className="num w-[92px] shrink-0 text-right text-xs font-medium text-ink-2">{pos.toFixed(1)} / {dur.toFixed(1)} sn</span>
+        <button
+          className={cx('btn btn-icon shrink-0', loop ? 'btn-teal' : 'btn-ghost')}
           onClick={() => { loopRef.current = !loop; setLoop(!loop); sources.current.forEach((s) => { s.loop = !loop; }); }}
-          title="Döngü"
+          title="Döngü" aria-label="Döngü" aria-pressed={loop}
         >
           <Repeat size={16} />
         </button>
       </div>
-      <div className="text-[11px] text-slate-500">
-        Üç ses aynı zaman çizgisinde çalar; düğmeler yalnızca hangisinin duyulacağını değiştirir (kesintisiz geçiş). En iyi sonuç için kulaklık kullanın. Üç kayıt ortak ses seviyesiyle ölçeklenmiştir; bağıl seviye farkı gerçektir.
-      </div>
+      <p className="flex gap-2 text-xs leading-relaxed text-ink-3">
+        <Headphones size={14} className="mt-0.5 shrink-0" aria-hidden />
+        <span>Üç ses aynı zaman çizgisinde çalar; düğmeler yalnızca hangisinin duyulacağını değiştirir (kesintisiz geçiş). En iyi sonuç için kulaklık kullanın. Üç kayıt ortak ses seviyesiyle ölçeklenmiştir; bağıl seviye farkı gerçektir.</span>
+      </p>
     </div>
   );
 }
