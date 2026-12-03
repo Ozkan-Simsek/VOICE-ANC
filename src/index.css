@@ -1,0 +1,19 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body, #root { min-height: 100%; }
+body { margin: 0; overflow-x: hidden; background: #F8FAFC; color: #0f172a; font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif; }
+.card { @apply bg-white border border-slate-200 rounded-xl shadow-sm; }
+.btn { @apply inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-sm font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed; }
+.btn-primary { @apply bg-cobalt text-white hover:bg-blue-800; }
+.btn-teal { @apply bg-teal2 text-white hover:bg-teal-800; }
+.btn-ghost { @apply bg-white border border-slate-300 text-slate-700 hover:bg-slate-50; }
+.btn-danger { @apply bg-red-600 text-white hover:bg-red-700; }
+.btn-amber { @apply bg-amber-500 text-white hover:bg-amber-600; }
+.leaflet-container { font-family: inherit; }
+
+@keyframes slidein { from { transform: translateX(30px); opacity: 0; } to { transform: none; opacity: 1; } }
+.toast-in { animation: slidein .25s ease-out; }
+@keyframes pulsebg { 0%,100% { background-color: #b91c1c; } 50% { background-color: #ef4444; } }
+.siren-banner { animation: pulsebg 1s infinite; }
